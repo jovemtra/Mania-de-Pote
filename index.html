@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Custos - Bolos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full overflow-auto" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+   <div class="max-w-7xl mx-auto p-6"><!-- Cabeçalho -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+     <h1 id="titulo" class="text-3xl font-bold text-gray-800 mb-2">📊 Custos de Produção de Bolos</h1>
+     <p class="text-gray-600">Gerencie os custos e lucros da sua produção</p>
+    </div><!-- Formulário de Novo Bolo -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+     <h2 class="text-xl font-bold text-gray-800 mb-4">➕ Adicionar Novo Sabor</h2>
+     <form id="form-bolo" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div><label for="sabor" class="block text-sm font-medium text-gray-700 mb-1">Sabor</label> <input type="text" id="sabor" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Ex: Chocolate">
+      </div>
+      <div><label for="custo-massa" class="block text-sm font-medium text-gray-700 mb-1">Custo Massa (<span id="moeda-massa">R$</span>)</label> <input type="number" id="custo-massa" required step="0.01" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="0.00">
+      </div>
+      <div><label for="custo-recheio" class="block text-sm font-medium text-gray-700 mb-1">Custo Recheio (<span id="moeda-recheio">R$</span>)</label> <input type="number" id="custo-recheio" required step="0.01" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="0.00">
+      </div>
+      <div><label for="custo-embalagem" class="block text-sm font-medium text-gray-700 mb-1">Custo Embalagem (<span id="moeda-embalagem">R$</span>)</label> <input type="number" id="custo-embalagem" required step="0.01" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="0.00">
+      </div>
+      <div><label for="preco-venda" class="block text-sm font-medium text-gray-700 mb-1">Preço de Venda (<span id="moeda-venda">R$</span>)</label> <input type="number" id="preco-venda" required step="0.01" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="0.00">
+      </div>
+      <div class="flex items-end"><button type="submit" id="btn-adicionar" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-4 rounded-md transition-colors"> Adicionar Sabor </button>
+      </div>
+     </form>
+     <div id="limite-aviso" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-red-700 text-sm">
+      ⚠️ Limite máximo de 999 sabores atingido. Exclua alguns itens para adicionar novos.
+     </div>
+    </div><!-- Resumo -->
+    <div id="resumo" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+     <div class="bg-white rounded-lg shadow-lg p-6">
+      <div class="text-sm text-gray-600 mb-1">
+       Custo Total
+      </div>
+      <div id="total-custos" class="text-2xl font-bold text-red-600">
+       R$ 0,00
+      </div>
+     </div>
+     <div class="bg-white rounded-lg shadow-lg p-6">
+      <div class="text-sm text-gray-600 mb-1">
+       Receita Total
+      </div>
+      <div id="total-receita" class="text-2xl font-bold text-blue-600">
+       R$ 0,00
+      </div>
+     </div>
+     <div class="bg-white rounded-lg shadow-lg p-6">
+      <div class="text-sm text-gray-600 mb-1">
+       Lucro Total
+      </div>
+      <div id="total-lucro" class="text-2xl font-bold text-green-600">
+       R$ 0,00
+      </div>
+     </div>
+    </div><!-- Tabela -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+     <div class="overflow-x-auto">
+      <table class="w-full">
+       <thead class="bg-purple-600 text-white">
+        <tr>
+         <th class="px-4 py-3 text-left text-sm font-semibold">Sabor</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Custo Massa</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Custo Recheio</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Custo Embalagem</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Custo Total</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Preço Venda</th>
+         <th class="px-4 py-3 text-right text-sm font-semibold">Lucro Unitário</th>
+         <th class="px-4 py-3 text-center text-sm font-semibold">Ações</th>
+        </tr>
+       </thead>
+       <tbody id="tabela-bolos" class="divide-y divide-gray-200">
+        <tr id="empty-state">
+         <td colspan="8" class="px-4 py-8 text-center text-gray-500">Nenhum sabor cadastrado ainda. Adicione seu primeiro bolo acima! 🎂</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      titulo_planilha: "Custos de Produção de Bolos",
+      moeda: "R$",
+      background_color: "#667eea",
+      surface_color: "#ffffff",
+      text_color: "#1f2937",
+      primary_action_color: "#7c3aed",
+      secondary_action_color: "#dc2626"
+    };
+
+    let bolos = [];
+
+    const dataHandler = {
+      onDataChanged(data) {
+        bolos = data;
+        renderTabela();
+        atualizarResumo();
+      }
+    };
+
+    async function onConfigChange(config) {
+      const titulo = config.titulo_planilha || defaultConfig.titulo_planilha;
+      const moeda = config.moeda || defaultConfig.moeda;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+      document.getElementById('titulo').textContent = `📊 ${titulo}`;
+      document.getElementById('moeda-massa').textContent = moeda;
+      document.getElementById('moeda-recheio').textContent = moeda;
+      document.getElementById('moeda-embalagem').textContent = moeda;
+      document.getElementById('moeda-venda').textContent = moeda;
+
+      document.getElementById('app').style.background = `linear-gradient(135deg, ${backgroundColor} 0%, ${primaryColor} 100%)`;
+      
+      const surfaces = document.querySelectorAll('.bg-white');
+      surfaces.forEach(el => el.style.backgroundColor = surfaceColor);
+      
+      const titles = document.querySelectorAll('h1, h2');
+      titles.forEach(el => el.style.color = textColor);
+      
+      const btnAdicionar = document.getElementById('btn-adicionar');
+      btnAdicionar.style.backgroundColor = primaryColor;
+      btnAdicionar.addEventListener('mouseenter', () => {
+        btnAdicionar.style.backgroundColor = adjustColor(primaryColor, -20);
+      });
+      btnAdicionar.addEventListener('mouseleave', () => {
+        btnAdicionar.style.backgroundColor = primaryColor;
+      });
+    }
+
+    function adjustColor(color, amount) {
+      const num = parseInt(color.replace("#",""), 16);
+      const r = Math.max(0, Math.min(255, (num >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amount));
+      const b = Math.max(0, Math.min(255, (num & 0x0000FF) + amount));
+      return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+    }
+
+    function formatarMoeda(valor) {
+      const moeda = window.elementSdk?.config?.moeda || defaultConfig.moeda;
+      return `${moeda} ${valor.toFixed(2).replace('.', ',')}`;
+    }
+
+    function renderTabela() {
+      const tbody = document.getElementById('tabela-bolos');
+      const emptyState = document.getElementById('empty-state');
+      
+      if (bolos.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      const rows = bolos.map(bolo => {
+        const custoTotal = bolo.custo_massa + bolo.custo_recheio + bolo.custo_embalagem;
+        const lucro = bolo.preco_venda - custoTotal;
+        
+        return `
+          <tr class="hover:bg-gray-50" data-id="${bolo.__backendId}">
+            <td class="px-4 py-3 text-sm font-medium text-gray-900">${bolo.sabor}</td>
+            <td class="px-4 py-3 text-sm text-gray-700 text-right">${formatarMoeda(bolo.custo_massa)}</td>
+            <td class="px-4 py-3 text-sm text-gray-700 text-right">${formatarMoeda(bolo.custo_recheio)}</td>
+            <td class="px-4 py-3 text-sm text-gray-700 text-right">${formatarMoeda(bolo.custo_embalagem)}</td>
+            <td class="px-4 py-3 text-sm font-semibold text-gray-900 text-right">${formatarMoeda(custoTotal)}</td>
+            <td class="px-4 py-3 text-sm text-gray-900 text-right">${formatarMoeda(bolo.preco_venda)}</td>
+            <td class="px-4 py-3 text-sm font-semibold ${lucro >= 0 ? 'text-green-600' : 'text-red-600'} text-right">${formatarMoeda(lucro)}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="excluirBolo('${bolo.__backendId}')" class="text-red-600 hover:text-red-800 font-medium text-sm">
+                🗑️ Excluir
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      
+      tbody.innerHTML = emptyState.outerHTML + rows;
+    }
+
+    function atualizarResumo() {
+      let totalCustos = 0;
+      let totalReceita = 0;
+      
+      bolos.forEach(bolo => {
+        const custoTotal = bolo.custo_massa + bolo.custo_recheio + bolo.custo_embalagem;
+        totalCustos += custoTotal;
+        totalReceita += bolo.preco_venda;
+      });
+      
+      const totalLucro = totalReceita - totalCustos;
+      
+      document.getElementById('total-custos').textContent = formatarMoeda(totalCustos);
+      document.getElementById('total-receita').textContent = formatarMoeda(totalReceita);
+      document.getElementById('total-lucro').textContent = formatarMoeda(totalLucro);
+    }
+
+    document.getElementById('form-bolo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (bolos.length >= 999) {
+        document.getElementById('limite-aviso').classList.remove('hidden');
+        return;
+      }
+      
+      document.getElementById('limite-aviso').classList.add('hidden');
+      
+      const btnAdicionar = document.getElementById('btn-adicionar');
+      btnAdicionar.disabled = true;
+      btnAdicionar.textContent = 'Adicionando...';
+      
+      const novoBolo = {
+        sabor: document.getElementById('sabor').value,
+        custo_massa: parseFloat(document.getElementById('custo-massa').value),
+        custo_recheio: parseFloat(document.getElementById('custo-recheio').value),
+        custo_embalagem: parseFloat(document.getElementById('custo-embalagem').value),
+        preco_venda: parseFloat(document.getElementById('preco-venda').value)
+      };
+      
+      const result = await window.dataSdk.create(novoBolo);
+      
+      btnAdicionar.disabled = false;
+      btnAdicionar.textContent = 'Adicionar Sabor';
+      
+      if (result.isOk) {
+        e.target.reset();
+      } else {
+        alert('Erro ao adicionar sabor. Tente novamente.');
+      }
+    });
+
+    async function excluirBolo(id) {
+      const bolo = bolos.find(b => b.__backendId === id);
+      if (!bolo) return;
+      
+      const result = await window.dataSdk.delete(bolo);
+      
+      if (!result.isOk) {
+        alert('Erro ao excluir sabor. Tente novamente.');
+      }
+    }
+
+    async function init() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        console.error('Erro ao inicializar SDK de dados');
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  config.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (value) => {
+                  config.surface_color = value;
+                  window.elementSdk.setConfig({ surface_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                set: (value) => {
+                  config.primary_action_color = value;
+                  window.elementSdk.setConfig({ primary_action_color: value });
+                }
+              },
+              {
+                get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (value) => {
+                  config.secondary_action_color = value;
+                  window.elementSdk.setConfig({ secondary_action_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["titulo_planilha", config.titulo_planilha || defaultConfig.titulo_planilha],
+            ["moeda", config.moeda || defaultConfig.moeda]
+          ])
+        });
+      }
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b79e44124fbc6c1',t:'MTc2NzM1MzA4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
